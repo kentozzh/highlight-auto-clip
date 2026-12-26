@@ -1,0 +1,41 @@
+# Python environments and caches
+.venv/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local configuration and media jobs
+.env
+.env.*
+!.env.example
+/uploads/
+/outputs/
+/jobs/
+/成片/
+
+# Local tooling, media, reports and credentials
+/.hallmark/
+/.playwright-mcp/
+/.codex/
+/.agents/
+/.idea/
+/.vscode/
+/clipper/static/frames/
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.wav
+*.mp3
+*.xlsx
+*.sqlite*
+*.db
+*.log
+*.jsonl
+*.pem
+*.key
+*.pfx
+*.p12
+*.local

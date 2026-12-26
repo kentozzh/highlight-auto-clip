@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="批量上传剧集，从整批剧情中选出指定数量的高光，按排名下载成片。">
+  <title>HAC 高光剪辑台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+  <script src="/upload.js" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="container mast-inner">
+      <a class="brand" href="/" aria-label="返回高光剪辑台">
+        <svg viewBox="0 0 32 32" aria-hidden="true" class="brand-mark">
+          <path fill="currentColor" fill-rule="evenodd" d="M2 5h28v22H2zm3 3v2h3V8zm7 0v2h3V8zm7 0v2h3V8zm6 0v2h2V8zM5 22v2h3v-2zm7 0v2h3v-2zm7 0v2h3v-2zm6 0v2h2v-2zM12 12v8l8-4z"/>
+        </svg>
+        <b>HAC</b> <span>高光剪辑台</span>
+      </a>
+      <nav aria-label="工作台导航">
+        <a class="tasks-link" href="/" id="new-task" hidden>提交新任务</a>
+        <a class="tasks-link" href="/batches">整剧记录</a>
+        <a class="tasks-link" href="/history">剪辑记录</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    <section id="workspace" aria-labelledby="title">
+      <div class="intro">
+        <h1 id="title">整剧高光剪辑</h1>
+        <p>按剧情顺序导入分集，选择高光数量和输出版本。每部剧单独排名，成片通过复核后即可下载。</p>
+      </div>
+      <form id="batch">
+        <div class="source">
+          <div class="section-heading"><h2>原片与集序</h2><span id="file-count">已选 0 集</span></div>
+          <div class="modes" role="group" aria-label="导入方式">
+            <button type="button" id="local-mode" aria-controls="local-panel" aria-pressed="true">本地文件</button>
+            <button type="button" id="xlsx-mode" aria-controls="xlsx-panel" aria-pressed="false">Excel 导入</button>
+            <button type="button" id="url-mode" aria-controls="url-panel" aria-pressed="false">下载地址</button>
+          </div>
+          <label class="picker" id="local-panel">
+            <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg>
+            <span><strong>选择视频文件</strong><small>也可将多集视频拖到这里</small></span>
+            <input id="files" type="file" multiple accept=".mp4,.mov,video/mp4,video/quicktime" required aria-label="选择视频文件">
+          </label>
+          <div id="xlsx-panel" class="import" hidden>
+            <div class="section-heading"><label for="xlsx-file">选择 XLSX 分集表</label><a href="/batches/xlsx/template" download>下载模板</a></div>
+            <p>短剧名　短剧集号　video_url</p>
+            <small>只读取首张工作表。每行填写一集的公网视频直链，可包含多部剧，文件不超过 5 MiB。</small>
+            <input id="xlsx-file" type="file" accept=".xlsx">
+          </div>
+          <div id="url-panel" class="import" hidden>
+            <label for="episode-urls">视频下载地址（每行一集）</label>
+            <small>粘贴公网 HTTP 或 HTTPS 直链，或导入 UTF-8 编码的 TXT 文件。</small>
+            <textarea id="episode-urls" rows="5" wrap="off" spellcheck="false" placeholder="https://example.com/01.mp4&#10;https://example.com/02.mp4"></textarea>
+            <input id="url-file" type="file" accept=".txt,text/plain" aria-label="导入 TXT 地址列表">
+          </div>
+          <small class="limits">每部剧 1–200 集 · MP4 / MOV · 单集最多 500 MB · 整剧最多 50 GB</small>
+          <h3 id="sequence-title">剧情顺序</h3>
+          <small id="order-help">文件名按数字排序，可用上下按钮调整集序。</small>
+          <ol id="selection" aria-label="已选剧集" aria-live="polite"></ol>
+        </div>
+        <div class="settings">
+          <h2>提交设置</h2>
+          <label class="count-setting" id="index-field" for="first-index">第一集的集号
+            <input id="first-index" name="first_index" type="number" min="0" step="1" value="1" required>
+          </label>
+          <label class="count-setting" for="highlight-count">期望高光数量
+            <input id="highlight-count" name="highlight_count" type="number" min="1" step="1" value="1" required>
+          </label>
+          <fieldset>
+            <legend>输出版本</legend>
+            <label class="variant">
+              <input type="checkbox" name="variants" value="highlight" checked aria-describedby="highlight-note">
+              <span>独立高光</span>
+              <small id="highlight-note">每条入选高光单独导出。</small>
+            </label>
+            <label class="variant">
+              <input type="checkbox" name="variants" value="prefixed" aria-describedby="prefixed-note">
+              <span>高光＋完整原片</span>
+              <small id="prefixed-note">每条高光后接其涉及的单集原片。跨集高光只接起始集。</small>
+            </label>
+          </fieldset>
+          <label class="force"><input type="checkbox" id="force">相同素材和设置已有任务时，仍重新提交</label>
+          <small>批次结束即清理上传和下载的素材副本，失败时也会清理。请自行保留原片。</small>
+          <div class="estimate"><strong id="output-count" aria-live="polite">选择素材后预览产出</strong>
+            <small id="output-breakdown">实际数量取决于通过复核的高光。</small></div>
+          <button id="submit-button" type="submit" disabled>
+            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 3.5v13l11-6.5z"/></svg>
+            <span>开始剪辑</span>
+          </button>
+          <p role="status" id="feedback"></p>
+          <p role="alert" class="error" id="upload-error"></p>
+          <noscript>请启用 JavaScript 以上传剧集并查看任务进度。</noscript>
+        </div>
+      </form>
+    </section>
+    <section id="history" hidden>
+      <div class="intro section-heading"><h1></h1><button class="quiet" id="refresh">刷新记录</button></div>
+      <p id="history-count" role="status"></p>
+      <ol id="records"></ol>
+      <nav id="pages" aria-label="记录分页"></nav>
+    </section>
+    <section id="results" aria-labelledby="tasks-title" hidden>
+      <h2 id="tasks-title">剪辑结果</h2>
+    </section>
+  </main>
+</body>
+</html>

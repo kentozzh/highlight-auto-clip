@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>高光审片台 · 首看与复核</title>
+<style>
+:root{color-scheme:light;--ink:#163332;--mute:#526b6c;--green:#006d58;--line:#d8e2de}
+*{box-sizing:border-box}body{font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;color:var(--ink);margin:0;background:#f5f7f4}main{max-width:1120px;margin:auto;padding:26px 26px 48px}
+header,.row,.tools{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+header{border-bottom:1px solid #b6c9c6;padding-bottom:13px;font-weight:650;color:var(--green)}a{color:var(--green);text-underline-offset:4px}
+h1{font-size:clamp(24px,3.5vw,36px);margin:26px 0 0;letter-spacing:-1px}h2{font-size:21px; margin:30px 0 14px}
+p{margin:8px 0}.note,small{color:var(--mute);font-size:14px}small{display:block}b{font-weight:650}button,select{font:inherit;color:inherit;background:white;padding:6px 12px;border:1px solid #c9d5d2;border-radius:8px;cursor:pointer}
+button:hover,select:hover{border-color:var(--green)}button[aria-pressed=true]{background:var(--green);color:white}
+.box{border:1px solid var(--line);border-radius:14px;background:white;padding:20px;min-width:0}
+
+.play{display:grid;grid-template-columns:minmax(255px,37%) minmax(0,1fr);gap:26px;margin-top:24px}
+video{width:100%;height:min(70vh,660px);display:block;background:#0d2121;border-radius:10px}
+#sel{width:100%;max-width:100%;text-overflow:ellipsis}
+.tools{justify-content:flex-start;margin:14px 0}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible{outline:3px solid #0d9584;outline-offset:2px}
+#notes{border-top:1px solid var(--line);padding-top:14px;overflow-wrap:anywhere}
+#name{font-size:19px;margin:0}
+#alert,#problem{color:#954411}
+#grades{color:var(--green)}
+#summary{font-variant-numeric:tabular-nums;font-weight:600}
+#result{margin:16px 0 0;align-items:center}
+#question{background:#f1f6f3;padding:12px 16px;margin-top:14px;border-radius:10px}
+#question .tools{margin:0;gap:6px}
+#question button{padding:4px 9px;font-size:14px}
+.answer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 10px;border-top:1px solid var(--line);margin-top:7px;padding-top:7px}
+.answer small{font-size:12px}
+#title{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+#step{color:var(--green);font-size:17px}
+@media(max-width:760px){main{padding:12px}.play{grid-template-columns:minmax(0,1fr);gap:12px}
+.box{padding:12px}video{height:45vh}h1{margin-top:14px}.tools{margin:10px 0}button{padding:6px 9px}}
+</style></head><body>
+<main>
+<header><span>高光审片台　/　本机文件</span><span id="count"></span></header>
+<div id="title"><h1>首看与复核</h1><b id="step"></b></div>
+<p class="note">请打开声音，先完整看完独立版，再按第一印象作答。看过同一条的编辑信息或前置版后，新回答会单独统计。</p>
+<div class="box play">
+<div>
+<video controls playsinline preload="metadata" id="video" aria-label="审片播放器"></video>
+<p id="problem" role="alert"></p>
+</div>
+<div>
+<div class="row"><label for="sel"><b>选择片段</b></label><label><input type="checkbox" id="blind" checked> 隐藏剧情提示</label></div>
+<select id="sel"></select>
+<div class="tools"><button id="prev">上一条</button><button id="next">下一条</button>
+<button id="highlight">独立版</button><button id="prefixed">前置版</button></div>
+<div class="tools"><button id="opening">片头 3 秒</button><button id="end">片尾 3 秒</button><button id="seam">回接原片</button></div>
+<small id="time"></small>
+<div id="question">
+<div class="row"><b>本条判断</b><button data-choice="">清空本条</button></div>
+<small id="condition" aria-live="polite"></small>
+<div class="answer" data-field="choice" role="group" aria-labelledby="storyQ">
+<div><span id="storyQ">看懂发生了什么吗？</span><small></small></div>
+<div class="tools"><button data-choice="clear">看得懂</button><button data-choice="context">需要前情</button><button data-choice="unsure">说不准</button></div></div>
+<div class="answer" data-field="opening" role="group" aria-labelledby="openingQ">
+<div><span id="openingQ">前三秒吸引你吗？</span><small></small></div>
+<div class="tools"><button value="hooked">吸引我</button><button value="uninterested">没吸引我</button><button value="unsure">说不准</button></div></div>
+<div class="answer" data-field="ending" role="group" aria-labelledby="endingQ">
+<div><span id="endingQ">结尾完整吗？</span><small></small></div>
+<div class="tools"><button value="complete">完整</button><button value="incomplete">不完整</button><button value="unsure">说不准</button></div></div>
+<div class="answer" data-field="audio" role="group" aria-labelledby="audioQ">
+<div><span id="audioQ">声音有突然中断吗？</span><small></small></div>
+<div class="tools"><button value="abrupt">听到了</button><button value="smooth">没听到</button><button value="unsure">说不准</button></div></div>
+</div>
+<div class="tools"><button id="mode">显示编辑信息</button><a id="save" hidden>保存当前视频</a></div>
+<div id="notes" hidden>
+<h2 id="name"></h2><p id="grades"></p><p id="info"></p><small id="sources" hidden></small><p id="alert"></p>
+<details id="details"><summary>查看模型评语和原标题</summary><p id="note"></p><small id="raw"></small></details>
+</div>
+</div></div>
+<div class="row box" id="result"><div><b id="summary" aria-live="polite"></b>
+<small>再次点选可撤销该项。记录仅保留在当前页面，刷新或关闭前请导出。汇总时每页只提交最后一份。</small></div>
+<button id="export">导出首看记录</button></div>
+</main>
+<script type="application/json" id="payload">__PAYLOAD__</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const files=JSON.parse($('payload').textContent)
+const video=$('video'), sel=$('sel'), blind=$('blind')
+const answers=new Map(), revealed=new Set(), watched=new Set(), session=crypto.randomUUID()
+const questions=document.querySelectorAll('[data-field]'), clear=document.querySelector('[data-choice=""]')
+let variant='highlight', limit=0
+$('count').textContent=files.length+' 条高光　·　'+2*files.length+' 份视频'
+for (const f of files) sel.add(new Option('', String(f.index-1)))
+function active(){return files[sel.selectedIndex]}
+function numbered(f){return '片段 '+String(f.index).padStart(2,'0')}
+function showNotes(){
+ const f=active(), hide=blind.checked
+ if(!hide) revealed.add(f.index)
+ files.forEach((item,i)=>sel.options[i].textContent=numbered(item)+(hide||f!==item?'':'　'+item.series+' · '+item.title))
+ $('notes').hidden=$('save').hidden=hide
+ $('mode').textContent=hide?'显示编辑信息':'隐藏编辑信息'
+ $('details').open=false
+ $('name').textContent=f.title
+ $('grades').textContent='模型评分　开场 '+f.opening+' / 5　冲突 '+f.conflict+' / 5　结尾 '+f.ending+' / 5'
+ const names=f.source_names||[]
+ $('sources').hidden=!names.length
+ $('sources').textContent=names.length?'原片文件名　'+names.join('、'):''
+ $('info').textContent=[f.series,(names.length?'批内第 ':'第 ')+f.first_episode+(f.first_episode===f.last_episode?'':'–'+f.last_episode)+' 集',
+   f.requires_backstory?'模型判断依赖前情':'模型判断可独立理解',...f.labels].join(' · ')
+ $('alert').textContent=f.warning||''
+ $('note').textContent=f.comment
+ $('raw').textContent='模型原标题　'+f.original_title
+}
+function first(a){return a?.watched&&!a.saw_context}
+function update(){
+ const index=active().index, selected=answers.get(index)
+ clear.disabled=!selected
+ $('condition').textContent=revealed.has(index)?'已看本条提示或前置版，新回答归入复看。':
+   watched.has(index)?'已完整播放独立版，可以记录首看。':'未完整播放独立版，当前回答不计入首看。'
+ for(const group of questions){
+  const a=selected?.[group.dataset.field]
+  group.querySelector('small').textContent=!a?'未填':a.saw_context?'已看提示或前置版':a.watched?'首看':'未完整播放'
+  for(const b of group.querySelectorAll('button'))b.setAttribute('aria-pressed',String(a?.value===(b.dataset.choice||b.value)))
+ }
+ const complete=[...answers.values()].filter(row=>[...questions].every(g=>first(row[g.dataset.field])))
+ $('summary').textContent='已记录 '+answers.size+' / '+files.length+' 条　其中首看四项填齐 '+complete.length+' 条'
+ $('export').disabled=!answers.size
+}
+function show(){
+ const f=active(),file=f.files[variant]
+ if(variant==='prefixed')revealed.add(f.index)
+ limit=0
+ video.onloadedmetadata=null
+ video.pause()
+ $('problem').textContent=''
+ video.src=file.url
+ $('save').href=file.url
+ $('save').download=''
+ $('highlight').setAttribute('aria-pressed',String(variant==='highlight'))
+ $('prefixed').setAttribute('aria-pressed',String(variant==='prefixed'))
+ $('time').textContent='高光 '+(f.files.highlight.duration_ms/1000).toFixed(2)+' 秒，前置版在高光后回到起始集开头。'
+ $('step').textContent=f.index+' / '+files.length
+ $('prev').disabled=f.index===1
+ $('next').disabled=f.index===files.length
+ showNotes()
+ update()
+}
+function select(i){sel.selectedIndex=i;variant='highlight';show()}
+sel.onchange=()=>select(sel.selectedIndex)
+$('prev').onclick=()=>select(sel.selectedIndex-1)
+$('next').onclick=()=>select(sel.selectedIndex+1)
+$('mode').onclick=()=>blind.click()
+blind.onchange=()=>{showNotes();update()}
+video.onended=()=>{
+ const played=video.played
+ if(variant==='highlight'&&video.ended&&played.length===1&&played.start(0)<=.1&&video.duration-played.end(0)<=.1){
+  watched.add(active().index)
+  update()
+ }
+}
+clear.onclick=()=>{answers.delete(active().index);update()}
+for(const group of questions)for(const button of group.querySelectorAll('button'))button.onclick=()=>{
+ const index=active().index, row=answers.get(index)||{}
+ const field=group.dataset.field, value=button.dataset.choice||button.value
+ if(row[field]?.value===value)delete row[field]
+ else row[field]={value,saw_context:revealed.has(index),watched:watched.has(index)}
+ if(Object.keys(row).length)answers.set(index,row)
+ else answers.delete(index)
+ update()
+}
+$('export').onclick=()=>{
+ const rows=[...answers].map(([index,{choice,...other}])=>{
+  const f=files[index-1]
+  return {id:f.id,rank:f.rank,sha256:f.files.highlight.sha256,session,
+   choice:choice?.value??null,saw_context:choice?.saw_context??null,watched:choice?.watched??null,...other}
+ })
+ const blob=new Blob([JSON.stringify(rows,null,2)],{type:'application/json'})
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(blob)
+ a.download='首看记录.json'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+for(const v of ['highlight','prefixed'])$(v).onclick=()=>{variant=v;show()}
+function jump(mode){
+ if(mode==='seam'&&variant!=='prefixed'){variant='prefixed';show()}
+ const items=active().files
+ const t=(variant==='prefixed'?items.prefixed.prefix_boundary_ms:items.highlight.duration_ms)/1000
+ limit=mode==='opening'?3:mode==='end'?t:t+2
+ const goal=Math.max(0,mode==='opening'?0:t-(mode==='end'?3:1.5))
+ const start=()=>{video.currentTime=goal;video.play().catch(()=>{})}
+ if(video.readyState>=1)start()
+ else video.onloadedmetadata=()=>{video.onloadedmetadata=null;start()}
+}
+for(const mode of ['opening','end','seam'])$(mode).onclick=()=>jump(mode)
+video.ontimeupdate=()=>{if(limit&&video.currentTime>=limit){limit=0;video.pause()}}
+video.onerror=()=>{$('problem').textContent='读取失败，请检查视频文件是否在原目录。'}
+show()
+</script></body></html>
