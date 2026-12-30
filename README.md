@@ -1,50 +1,143 @@
 # Highlight Auto Clip
 
-[Read in Chinese](README-zh.md) · [Configuration and testing guide](docs/guide.md)
+[Read in Chinese](README-zh.md) · [Quick start](#quick-start) · [Worked example](#worked-example) · [Troubleshooting](#troubleshooting) · [Configuration and testing guide](docs/guide.md)
 
-Turn a series of drama episodes into ranked MP4 highlights. You choose the episode order and how many clips to request. The dashboard runs locally and sends video, audio and dialogue evidence to Qwen for analysis and review.
+Import a drama series in story order and choose how many highlights you want. The dashboard ranks scenes across the series, screens the edits and delivers MP4s that play on their own or lead into a full episode.
+
+> **Keep your originals and check your rights to the footage.** The dashboard and FFmpeg run locally. Analysis and review send video with its original audio, dialogue and other evidence to Qwen in the cloud. Requests can incur charges. The service removes staged input copies when the batch finishes.
 
 ## What it does
 
-- Import MP4 or MOV files, direct video URLs or an XLSX list. Confirm the order before analysis.
-- Find scenes across episode boundaries, adjust cuts around speech and review the rendered clips.
-- Download a standalone highlight, a highlight followed by its first full episode, or both. If too few scenes pass review, the dashboard reports the shortfall.
+- **Rank scenes across episodes.** Each series has its own target and ranking. Several highlights can come from one episode, and one event can span episodes. The number delivered depends on how many distinct events pass review.
+- **Check the actual edit.** The editor uses shot boundaries, dialogue and local speech detection to adjust cuts. It checks for repeated events and sends rendered previews to the model. Open the results to inspect scores, title evidence and review flags.
+- **Choose one or both formats.** Export standalone highlights, highlights followed by their first full episode, or both. Three accepted highlights produce six MP4s if both formats export successfully.
+- **Revisit results.** The batch history lists submissions. The clip history shows usage for the run, downloads and links to job details.
 
 ## Who it’s for
 
-Editors and production teams who want to shortlist scenes from episodic footage and check the results before publication.
+Editors can try a single episode to check dialogue and cut points before processing an entire series. Production teams can submit several shows in one spreadsheet and review each delivery separately.
 
 ## Quick start
 
-Install Python 3.11+, FFmpeg and ffprobe with H.264 and AAC support. In PowerShell 7.1+ at the project root, run
+### 1. Check your environment
+
+Use **Code → Download ZIP** and extract the archive, or clone the repository. Open PowerShell 7.1+ in the directory containing `pyproject.toml`. You need Python 3.11+, FFmpeg with `libx264` and AAC encoders, ffprobe and a DashScope key for a model that accepts video and audio.
 
 ```powershell
-py -3.11 -m venv .venv
-.venv/Scripts/python.exe -m pip install -e ".[test]"
+python --version
+ffmpeg -hide_banner -encoders | Select-String 'libx264|\baac\b'
+ffprobe -version
+```
+
+Check for a Python version, both encoders and an ffprobe version. If you use the Windows Python launcher, substitute an installed version such as `py -3.11` for `python` below.
+
+### 2. Install and start the dashboard
+
+```powershell
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -e .
 .venv/Scripts/python.exe -m clipper.cli web --port 8000
 ```
 
-Enter your DashScope key at the hidden prompt or set `DASHSCOPE_API_KEY` in your environment. The dashboard opens at `http://127.0.0.1:8000`. Submit one authorized episode with a target of one highlight. Check the job status and play the resulting MP4 if a scene passes. Press Ctrl+C to stop the service.
+If `DASHSCOPE_API_KEY` is unset, paste your key at the hidden terminal prompt and press Enter. The service opens your default browser. You can also visit the [local dashboard](http://127.0.0.1:8000/). Leave the terminal running and press `Ctrl+C` to stop.
+
+On subsequent runs, use `.\scripts\windows\hac.cmd web --port 8000` from the project root. To use `hac web` from a new terminal, add the full path to `scripts\windows` to your user `Path`.
+
+### 3. Verify your first highlight
+
+The dashboard labels are in Chinese. The local file option and standalone export are selected by default.
+
+1. Drop one MP4 or MOV with a complete event into the file picker. Check the order and the first episode number.
+2. Set the highlight count to `1`, leave only the first output option selected and click the start button. Keep the page open until submission completes.
+3. Follow progress on the result page. Download and play the MP4 when ready. Listen for a complete first and last line. If no scene passes, check the job details for a shortfall explanation or processing errors.
+
+### Import a batch
+
+Each series accepts **1–200 episodes**, up to **500 MB per episode** and **50 GB per series**. Files and URLs receive consecutive numbers in the order you confirm. The starting number defaults to `1` and can be any valid nonnegative episode number, including `0`.
+
+| Source | Prepare | Check before submitting |
+| --- | --- | --- |
+| Local files | Select or drop MP4 or MOV files. | Filenames sort numerically. Use the up and down buttons to reorder. For episodes 5–8, set the first number to `5`. |
+| Download URLs | Paste public HTTP(S) video links or import a UTF-8 TXT file with one link per line. | Blank lines are ignored. Use distinct URLs within a series and keep them valid through the download. |
+| Excel workbook | Download the template. Use only the first sheet with the exact headers `短剧名`, `短剧集号`, `video_url` in that order. | The XLSX limit is 5 MiB and 10,000 data rows. Use consecutive, unique episode numbers per title. Preview the groups first. Downloads start on submission. |
+
+Each show in a workbook gets the same highlight target and format settings. If some submissions fail, keep the successful batches and resubmit only the corrected shows.
 
 ## Worked example
 
-Load three episodes in order, request one highlight and select both formats. If the chosen scene starts in episode 2 and ends in episode 3, the standalone file contains that scene. The second file plays the same highlight and then restarts episode 2 from the beginning. Check the transition before sharing.
+Load `重逢第1集.mp4`, `重逢第2集.mp4` and `重逢第3集.mp4` in order. Set the first episode and target count to `1` and select both formats. Suppose the selected confrontation starts near the end of episode 2 and continues into episode 3. On a first submission with both exports successful, look in `成片/重逢/` for these files.
+
+| Filename | What to check |
+| --- | --- |
+| `重逢第2-3集（提交第1-3集）（独立高光）.mp4` | The standalone highlight spans the episode boundary. Listen for clipped dialogue or a sudden volume change. |
+| `重逢第2-3集（提交第1-3集）（高光＋完整原片）.mp4` | The same highlight plays first, then episode 2 restarts from the beginning. Check the transition into the full episode. |
+
+Filenames show the episodes used, followed by the submitted range if it differs. Multiple highlights include a rank such as `（高光2）`. The series folder takes its name from the first filename without the episode marker or from the workbook title. The fallback is `未命名剧`. Separate batches of the same show get separate folders such as `重逢（第2批）`.
 
 ## What’s included
 
-The `clipper/` package contains the dashboard, queue and editing pipeline. The `scripts/` directory contains verification and review tools. Run the offline tests from the project root with
+| Location | Purpose |
+| --- | --- |
+| [clipper/](clipper/) | Local dashboard, job queue, model requests, editing and export. |
+| [scripts/](scripts/) | Windows launcher, output verification, offline replay and review tools. |
+| [tests/](tests/) | Offline tests and a separate paid integration test. |
+| `jobs/` | Default job directory. `jobs.sqlite3` stores history and checkpoints. Working directories hold temporary media. |
+| `成片/` | Default delivery directory. Published videos remain on disk and are available through the dashboard. |
+
+### Offline verification
+
+The dashboard itself does not require Playwright. From the project root, install the test dependencies and browser, then run the suite with the live model test explicitly excluded.
 
 ```powershell
+.venv/Scripts/python.exe -m pip install -e ".[test]"
 .venv/Scripts/python.exe -m playwright install chromium
 .venv/Scripts/python.exe -m pytest -q --ignore=tests/test_live_quality.py
 ```
 
+See the [configuration and testing guide](docs/guide.md) for sample runs, output verification and offline review pages. Live model tests can incur charges.
+
 ## Requirements and limitations
 
-Cloud analysis requires internet access and a compatible DashScope account. Requests can incur charges. Use only footage you may send to the provider. Keep original files separately. Finished jobs clean up their input copies, while local records may retain filenames, dialogue and processing details. Keep credentials, media and job databases out of version control.
+### Common settings
 
-The default batch uses three analysis workers and two workers for full-episode exports. Review requests remain sequential. Check dialogue, cut points and sound by ear before release.
+Set environment variables in the same PowerShell window before launch. Restart the service after changes. Run only one service process per job directory.
+
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `DASHSCOPE_API_KEY` | Interactive prompt | Set in advance for noninteractive use. Keep the key out of the repository. |
+| `DASHSCOPE_BASE_URL` | `https://dashscope.aliyuncs.com/compatible-mode/v1` | Beijing endpoint. When switching regions, check the key and model access together. |
+| `QWEN_MODEL` | `qwen3.8-omni-flash` | Primary model for analysis, ranking and review. It must accept video and audio. |
+| `CLIPPER_ROOT` | `jobs` | A directory named `jobs` has a sibling `成片` directory. Other names place `成片` inside the job directory. |
+| `MAX_PARALLEL_EPISODES` | `2` | Concurrent jobs. Each new batch uses one job slot. |
+| `CLIPPER_WINDOW_WORKERS` | `3` | Parallel analysis windows per batch, from 1 to 4. Review requests remain sequential within the batch. |
+| `CLIPPER_EXPORT_WORKERS` | `2` | Up to two concurrent full-episode exports per batch. Set to `1` for serial export. |
+| `CLIPPER_MEDIA_TIMEOUT_SECONDS` | `1800` | Timeout in seconds for each media process. |
+
+If you see repeated rate limits, try one batch and one analysis window at a time on the next launch.
+
+```powershell
+$env:MAX_PARALLEL_EPISODES = "1"
+$env:CLIPPER_WINDOW_WORKERS = "1"
+.venv/Scripts/python.exe -m clipper.cli web --port 8000
+```
+
+### Recovery and retention
+
+- **Repeat submissions.** Matching names, file contents, order, starting number, target count, formats and processing settings can reuse a queued, running or successfully completed batch. Forcing a fresh submission may incur new charges.
+- **Interrupted runs.** Wait for the old process to exit, then restart with the same job directory to recover unfinished work. Find results in the batch history (`/batches`) or clip history (`/history`).
+- **Finished batches.** Success, partial success and failure all trigger cleanup of uploaded and downloaded copies, previews and unpublished renders. Local originals stay untouched. History can retain filenames, dialogue and errors. Keep the job directory intact because older deliveries may still reside under `jobs/.../work`.
+
+### Troubleshooting
+
+| Symptom | What to do |
+| --- | --- |
+| `Cannot listen` or no browser window | Try `--port 8001` if the port is occupied. Once the service is ready, open the URL printed in the terminal. |
+| Submission returns `507` | The service pauses new submissions below 10 GiB free on the job volume. Free space for input copies, previews and exports. |
+| Fewer highlights than requested | Check the shortfall explanation, failed episodes and analysis windows. Clips cannot cross gaps. Duplicate events and rejected edits are skipped. |
+| Failed batch or missing export | Once cleanup begins, the batch can no longer regenerate the file. Resolve the error and resubmit the originals. New charges may apply. |
+
+Before publishing, check titles, dialogue, audio transitions and story context. Speech detection cannot guarantee complete sentences, and the model can misinterpret relationships or outcomes.
 
 ## License and support
 
-No license file is included in this snapshot. For installation or reproducibility questions, use the [guide](docs/guide.md) and GitHub Issues. Remove keys, private links, logs and identifying details before sharing examples.
+This repository includes no license file. Consult the [configuration and testing guide](docs/guide.md) or open a [GitHub issue](https://github.com/kentozzh/highlight-auto-clip/issues) with system and tool versions, reproduction steps and a sanitized error message. Remove keys, private URLs, media, full logs and identifying information.
