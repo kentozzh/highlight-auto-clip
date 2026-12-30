@@ -142,4 +142,6 @@ Before publishing, check titles, dialogue, audio transitions and story context. 
 
 ## License and support
 
-This repository includes no license file. Consult the [configuration and testing guide](docs/guide.md) or open a [GitHub issue](https://github.com/kentozzh/highlight-auto-clip/issues) with system and tool versions, reproduction steps and a sanitized error message. Remove keys, private URLs, media, full logs and identifying information.
+Highlight Auto Clip is licensed under the [Apache License, Version 2.0](LICENSE).
+
+For help, consult the [configuration and testing guide](docs/guide.md) or open a [GitHub issue](https://github.com/kentozzh/highlight-auto-clip/issues) with system and tool versions, reproduction steps and a sanitized error message. Remove keys, private URLs, media, full logs and identifying information.

@@ -136,4 +136,6 @@ $env:CLIPPER_WINDOW_WORKERS = "1"
 
 ## 许可与支持
 
-当前仓库未附许可文件。遇到问题可查阅[配置与测试指南](docs/guide-zh.md)，或通过 [GitHub Issues](https://github.com/kentozzh/highlight-auto-clip/issues) 提供系统与工具版本、复现步骤及脱敏后的错误信息。请移除密钥、私有链接、原片、完整日志和身份信息。
+Highlight Auto Clip 采用 [Apache 2.0 许可证](LICENSE) 开源。
+
+遇到问题可查阅[配置与测试指南](docs/guide-zh.md)，或通过 [GitHub Issues](https://github.com/kentozzh/highlight-auto-clip/issues) 提供系统与工具版本、复现步骤及脱敏后的错误信息。请移除密钥、私有链接、原片、完整日志和身份信息。
