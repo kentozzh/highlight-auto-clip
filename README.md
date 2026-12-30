@@ -59,20 +59,22 @@ Each series accepts **1–200 episodes**, up to **500 MB per episode** and **50 
 | --- | --- | --- |
 | Local files | Select or drop MP4 or MOV files. | Filenames sort numerically. Use the up and down buttons to reorder. For episodes 5–8, set the first number to `5`. |
 | Download URLs | Paste public HTTP(S) video links or import a UTF-8 TXT file with one link per line. | Blank lines are ignored. Use distinct URLs within a series and keep them valid through the download. |
-| Excel workbook | Download the template. Use only the first sheet with the exact headers `短剧名`, `短剧集号`, `video_url` in that order. | The XLSX limit is 5 MiB and 10,000 data rows. Use consecutive, unique episode numbers per title. Preview the groups first. Downloads start on submission. |
+| Excel workbook | Download the template and keep the header row unchanged. On the first sheet, enter the series title in column A, the episode number in B and the direct video URL in C (`video_url`). | The XLSX limit is 5 MiB and 10,000 data rows. Use consecutive, unique episode numbers per title. Preview the groups first. Downloads start on submission. |
 
 Each show in a workbook gets the same highlight target and format settings. If some submissions fail, keep the successful batches and resubmit only the corrected shows.
 
 ## Worked example
 
-Load `重逢第1集.mp4`, `重逢第2集.mp4` and `重逢第3集.mp4` in order. Set the first episode and target count to `1` and select both formats. Suppose the selected confrontation starts near the end of episode 2 and continues into episode 3. On a first submission with both exports successful, look in `成片/重逢/` for these files.
+Load `Reunion-EP01.mp4`, `Reunion-EP02.mp4` and `Reunion-EP03.mp4` in order. Set the first episode and target count to `1` and select both formats. Suppose the selected confrontation starts near the end of episode 2 and continues into episode 3. When both exports finish, download the two MP4s from the result page or find them in the `Reunion` subfolder of the delivery directory.
 
-| Filename | What to check |
+| Output format | What to check |
 | --- | --- |
-| `重逢第2-3集（提交第1-3集）（独立高光）.mp4` | The standalone highlight spans the episode boundary. Listen for clipped dialogue or a sudden volume change. |
-| `重逢第2-3集（提交第1-3集）（高光＋完整原片）.mp4` | The same highlight plays first, then episode 2 restarts from the beginning. Check the transition into the full episode. |
+| Standalone highlight | The highlight spans the episode boundary. Listen for clipped dialogue or a sudden volume change. |
+| Highlight followed by the full episode | The same highlight plays first, then episode 2 restarts from the beginning. Check the transition into the full episode. |
 
-Filenames show the episodes used, followed by the submitted range if it differs. Multiple highlights include a rank such as `（高光2）`. The series folder takes its name from the first filename without the episode marker or from the workbook title. The fallback is `未命名剧`. Separate batches of the same show get separate folders such as `重逢（第2批）`.
+The app uses Chinese labels in output filenames. In this example, `2-3` identifies the episodes used and `1-3` identifies the submitted range. The second range appears only when the two differ. Multiple highlights include a rank.
+
+The series folder takes its name from the first filename without the episode marker or from the workbook title. If no title is available, the app assigns a placeholder. Each new batch of the same show gets a separate numbered folder.
 
 ## What’s included
 
@@ -82,7 +84,7 @@ Filenames show the episodes used, followed by the submitted range if it differs.
 | [scripts/](scripts/) | Windows launcher, output verification, offline replay and review tools. |
 | [tests/](tests/) | Offline tests and a separate paid integration test. |
 | `jobs/` | Default job directory. `jobs.sqlite3` stores history and checkpoints. Working directories hold temporary media. |
-| `成片/` | Default delivery directory. Published videos remain on disk and are available through the dashboard. |
+| Delivery directory | By default, this folder sits alongside `jobs/` in the project root. Published videos remain on disk and are available through the dashboard. |
 
 ### Offline verification
 
@@ -107,7 +109,7 @@ Set environment variables in the same PowerShell window before launch. Restart t
 | `DASHSCOPE_API_KEY` | Interactive prompt | Set in advance for noninteractive use. Keep the key out of the repository. |
 | `DASHSCOPE_BASE_URL` | `https://dashscope.aliyuncs.com/compatible-mode/v1` | Beijing endpoint. When switching regions, check the key and model access together. |
 | `QWEN_MODEL` | `qwen3.8-omni-flash` | Primary model for analysis, ranking and review. It must accept video and audio. |
-| `CLIPPER_ROOT` | `jobs` | A directory named `jobs` has a sibling `成片` directory. Other names place `成片` inside the job directory. |
+| `CLIPPER_ROOT` | `jobs` | If the job directory is named `jobs`, the delivery directory sits alongside it. Otherwise, the app creates the delivery directory inside the job directory. |
 | `MAX_PARALLEL_EPISODES` | `2` | Concurrent jobs. Each new batch uses one job slot. |
 | `CLIPPER_WINDOW_WORKERS` | `3` | Parallel analysis windows per batch, from 1 to 4. Review requests remain sequential within the batch. |
 | `CLIPPER_EXPORT_WORKERS` | `2` | Up to two concurrent full-episode exports per batch. Set to `1` for serial export. |
